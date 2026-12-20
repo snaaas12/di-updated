@@ -3,9 +3,9 @@ using TagsCloudVisualization.WordWorker.Abstraction;
 
 namespace TagsCloudVisualization.WordWorker
 {
-    public class WordFilter : IWordFilter
+    public class StopWordFilter : IWordFilter
     {
-        private HashSet<string> StopWords = new HashSet<string>();
+        private HashSet<string> StopWords = new();
 
         public void TakeStopWordsFromFile(string path, IFileReader reader)
         {

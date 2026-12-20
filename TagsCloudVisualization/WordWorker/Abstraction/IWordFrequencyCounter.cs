@@ -4,6 +4,6 @@ namespace TagsCloudVisualization.WordWorker.Abstraction
 {
     public interface IWordFrequencyCounter
     {
-        IEnumerable<WordFrequency> Count(IEnumerable<string> words);
+        IEnumerable<WordFrequency> CountAndFilter(IEnumerable<string> words);
     }
 }

@@ -7,10 +7,10 @@ namespace TagsCloudTest.WordWorkerTests
     [TestFixture]
     public class WordFilterTests
     {
-        private WordFilter filter = null!;
+        private StopWordFilter filter = null!;
 
         [SetUp]
-        public void CreateFilter() => filter = new WordFilter();
+        public void CreateFilter() => filter = new StopWordFilter();
 
         [Test]
         public void IsAllowed_NoStopWords_AllowsAnyWord()

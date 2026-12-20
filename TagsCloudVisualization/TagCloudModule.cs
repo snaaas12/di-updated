@@ -53,7 +53,7 @@ namespace TagsCloudVisualization
 
             builder.Register(context =>
             {
-                var filter = new WordFilter();
+                var filter = new StopWordFilter();
                 filter.TakeStopWordsFromFile(
                     Path.Combine(AppContext.BaseDirectory, settings.StopWordsPath),
                     context.Resolve<IFileReader>());

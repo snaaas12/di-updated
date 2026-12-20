@@ -47,7 +47,7 @@ namespace TagsCloudVisualization
                 .Select(transformer.Transform)
                 .Where(filter.IsAllowed);
 
-            var placedWords = layouter.Layout(counter.Count(words));
+            var placedWords = layouter.Layout(counter.CountAndFilter(words));
 
             using var image = renderer.Render(placedWords, coloring);
             saver.Save(image, settings.OutputPath);
