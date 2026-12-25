@@ -5,7 +5,7 @@ namespace TagsCloudVisualization.WordWorker
 {
     public class StopWordFilter : IWordFilter
     {
-        private HashSet<string> StopWords = new();
+        private HashSet<string> StopWords = [];
 
         public void TakeStopWordsFromFile(string path, IFileReader reader)
         {

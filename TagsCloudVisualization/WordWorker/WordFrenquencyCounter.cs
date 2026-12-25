@@ -5,7 +5,7 @@ namespace TagsCloudVisualization.WordWorker
 {
     public class WordFrequencyCounter : IWordFrequencyCounter
     {
-        public IEnumerable<WordFrequency> CountAndFilter(IEnumerable<string> words) =>
+        public IEnumerable<WordFrequency> CountAndSorting(IEnumerable<string> words) =>
             words.GroupBy(word => word)
                  .Select(group => new WordFrequency(group.Key, group.Count()))
                  .OrderByDescending(f => f.Frequency)

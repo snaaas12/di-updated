@@ -10,7 +10,7 @@ namespace TagsCloudVisualization
         private readonly IFileReader reader;
         private readonly IWordTokenizer tokenizer;
         private readonly IWordTransformer transformer;
-        private readonly IWordFilter filter;
+        private readonly IWordFilter[] filter;
         private readonly IWordFrequencyCounter counter;
         private readonly ICloudLayouter layouter;
         private readonly IImageRenderer renderer;
@@ -22,7 +22,7 @@ namespace TagsCloudVisualization
             IFileReader reader,
             IWordTokenizer tokenizer,
             IWordTransformer transformer,
-            IWordFilter filter,
+            IEnumerable<IWordFilter>filter,
             IWordFrequencyCounter counter,
             ICloudLayouter layouter,
             IImageRenderer renderer,
@@ -33,7 +33,7 @@ namespace TagsCloudVisualization
             this.reader = reader;
             this.tokenizer = tokenizer;
             this.transformer = transformer;
-            this.filter = filter;
+            this.filter = filter.ToArray();
             this.counter = counter;
             this.layouter = layouter;
             this.renderer = renderer;
@@ -41,16 +41,17 @@ namespace TagsCloudVisualization
             this.saver = saver;
         }
 
-        public void Generate()
+        public string Generate()
         {
             var words = tokenizer.Tokenize(reader.Read(settings.InputPath))
                 .Select(transformer.Transform)
-                .Where(filter.IsAllowed);
+                .Where(word => filter.All(f => f.IsAllowed(word)));
 
-            var placedWords = layouter.Layout(counter.CountAndFilter(words));
+            var placedWords = layouter.Layout(counter.CountAndSorting(words));
 
             using var image = renderer.Render(placedWords, coloring);
             saver.Save(image, settings.OutputPath);
+            return settings.OutputPath;
         }
     }
 }

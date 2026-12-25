@@ -12,13 +12,13 @@ namespace TagsCloudTest.WordWorkerTests
         [Test]
         public void Count_EmptyInput_ReturnsEmptyResult()
         {
-            counter.CountAndFilter(Array.Empty<string>()).Should().BeEmpty();
+            counter.CountAndSorting(Array.Empty<string>()).Should().BeEmpty();
         }
 
         [Test]
         public void Count_RepeatedWords_AreGroupedIntoSingleEntry()
         {
-            var result = counter.CountAndFilter(new[] { "кот", "пёс", "кот", "кот" });
+            var result = counter.CountAndSorting(new[] { "кот", "пёс", "кот", "кот" });
 
             result.Should().BeEquivalentTo(new[]
             {
@@ -30,7 +30,7 @@ namespace TagsCloudTest.WordWorkerTests
         [Test]
         public void Count_ResultHasNoDuplicateWords()
         {
-            var result = counter.CountAndFilter(new[] { "a", "b", "a", "c", "b", "a" });
+            var result = counter.CountAndSorting(new[] { "a", "b", "a", "c", "b", "a" });
 
             result.Select(f => f.Word).Should().OnlyHaveUniqueItems();
         }
@@ -38,7 +38,7 @@ namespace TagsCloudTest.WordWorkerTests
         [Test]
         public void Count_ResultIsOrderedByFrequencyDescending()
         {
-            var result = counter.CountAndFilter(new[] { "a", "b", "b", "c", "c", "c" });
+            var result = counter.CountAndSorting(new[] { "a", "b", "b", "c", "c", "c" });
 
             result.Select(f => f.Word).Should().Equal("c", "b", "a");
         }
@@ -46,7 +46,7 @@ namespace TagsCloudTest.WordWorkerTests
         [Test]
         public void Count_EqualFrequencies_AreOrderedAlphabetically()
         {
-            var result = counter.CountAndFilter(new[] { "в", "а", "б" });
+            var result = counter.CountAndSorting(new[] { "в", "а", "б" });
 
             result.Select(f => f.Word).Should().Equal("а", "б", "в");
         }
@@ -54,7 +54,7 @@ namespace TagsCloudTest.WordWorkerTests
         [Test]
         public void Count_WordsDifferingOnlyInCase_AreDifferentWords()
         {
-            var result = counter.CountAndFilter(new[] { "Кот", "кот" });
+            var result = counter.CountAndSorting(new[] { "Кот", "кот" });
 
             result.Should().HaveCount(2);
         }
