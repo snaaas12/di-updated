@@ -8,6 +8,8 @@ namespace TagsCloudVisualization.Visualisation.ImageSaver
     {
         private readonly int _quality;
 
+        public IReadOnlyCollection<string> SupportedExtensions => [".jpg", ".jpeg"];
+
         public JpegImageSaver(int quality = 90)
         {
             if (quality < 1 || quality > 100)

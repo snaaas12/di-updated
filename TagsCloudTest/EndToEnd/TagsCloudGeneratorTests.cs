@@ -4,6 +4,7 @@ using FluentAssertions;
 using System.Drawing;
 using TagsCloudVisualization;
 using TagsCloudVisualization.Visualisation.Abstraction;
+using TagsCloudVisualization.WordWorker.Abstraction;
 using TagsCloudVisualization.WordWorker.Model;
 
 namespace TagsCloudTest.EndToEnd
@@ -57,7 +58,37 @@ namespace TagsCloudTest.EndToEnd
 
             Action generate = () => Generate(settings);
 
-            generate.Should().Throw<DependencyResolutionException>();
+            generate.Should().Throw<NotSupportedException>().WithMessage("*.gif*");
+        }
+
+        [Test]
+        public void Generate_UnsupportedExtension_FailsBeforeRendering()
+        {
+            var spy = new SpyRenderer();
+            var settings = CreateSettings("кот", "cloud.gif");
+
+            Action generate = () => Generate(settings, builder => builder.RegisterInstance(spy).As<IImageRenderer>());
+
+            generate.Should().Throw<NotSupportedException>();
+            spy.Words.Should().BeEmpty();
+        }
+
+        [Test]
+        public void Generate_SameContainer_CanSaveToDifferentFormats()
+        {
+            var settings = CreateSettings("кот\nпёс\nкот", "unused.png");
+            var pngPath = Path.Combine(directory, "first.png");
+            var jpgPath = Path.Combine(directory, "second.jpg");
+            var builder = new ContainerBuilder();
+            builder.RegisterModule(new TagsCloudModule(settings));
+            using var container = builder.Build();
+            var generator = container.Resolve<TagsCloudGenerator>();
+
+            generator.Generate(settings.InputPath, pngPath);
+            generator.Generate(settings.InputPath, jpgPath);
+
+            File.ReadAllBytes(pngPath).Take(4).Should().Equal(0x89, 0x50, 0x4E, 0x47);
+            File.ReadAllBytes(jpgPath).Take(3).Should().Equal(0xFF, 0xD8, 0xFF);
         }
 
         [Test]
@@ -170,6 +201,77 @@ namespace TagsCloudTest.EndToEnd
         }
 
         [Test]
+        public void Generate_ExtraFileFormatReader_IsChosenByInputExtension()
+        {
+            var spy = new SpyRenderer();
+            var settings = CreateSettings("", "cloud.png") with { InputPath = "words.fake" };
+
+            Generate(settings, builder =>
+            {
+                builder.RegisterInstance(new FakeFormatReader("кот\nпёс")).As<IFileFormatReader>();
+                builder.RegisterInstance(spy).As<IImageRenderer>();
+            });
+
+            spy.Words.Select(word => word.Text).Should().BeEquivalentTo("кот", "пёс");
+        }
+
+        [Test]
+        public void Generate_ExtraFileFormatReader_DoesNotBreakTxtFiles()
+        {
+            var spy = new SpyRenderer();
+            var settings = CreateSettings("дом\nдом", "cloud.png");
+
+            Generate(settings, builder =>
+            {
+                builder.RegisterInstance(new FakeFormatReader("кот")).As<IFileFormatReader>();
+                builder.RegisterInstance(spy).As<IImageRenderer>();
+            });
+
+            spy.Words.Select(word => word.Text).Should().Equal("дом");
+        }
+
+        [Test]
+        public void Generate_UnsupportedInputFormat_Throws()
+        {
+            var settings = CreateSettings("", "cloud.png") with { InputPath = "words.pdf" };
+
+            Action generate = () => Generate(settings);
+
+            generate.Should().Throw<NotSupportedException>().WithMessage("*.pdf*");
+        }
+
+        [Test]
+        public void Generate_ExtraFilters_WordMustPassAllOfThem()
+        {
+            var spy = new SpyRenderer();
+            var settings = CreateSettings("кот\nслон\nносорог\nобезьяна", "cloud.png");
+
+            Generate(settings, builder =>
+            {
+                builder.RegisterInstance(new DelegateFilter(word => word.Length >= 4)).As<IWordFilter>();
+                builder.RegisterInstance(new DelegateFilter(word => !word.Contains('р'))).As<IWordFilter>();
+                builder.RegisterInstance(spy).As<IImageRenderer>();
+            });
+
+            spy.Words.Select(word => word.Text).Should().BeEquivalentTo("слон", "обезьяна");
+        }
+
+        [Test]
+        public void Generate_ExtraFilter_DoesNotDisableStopWords()
+        {
+            var spy = new SpyRenderer();
+            var settings = CreateSettings("и\nкот", "cloud.png");
+
+            Generate(settings, builder =>
+            {
+                builder.RegisterInstance(new DelegateFilter(_ => true)).As<IWordFilter>();
+                builder.RegisterInstance(spy).As<IImageRenderer>();
+            });
+
+            spy.Words.Select(word => word.Text).Should().Equal("кот");
+        }
+
+        [Test]
         public void Generate_ManyWords_RectanglesDoNotIntersect()
         {
             var spy = new SpyRenderer();
@@ -220,6 +322,26 @@ namespace TagsCloudTest.EndToEnd
 
             using var container = builder.Build();
             container.Resolve<TagsCloudGenerator>().Generate();
+        }
+
+        private sealed class FakeFormatReader : IFileFormatReader
+        {
+            private readonly string content;
+
+            public FakeFormatReader(string content) => this.content = content;
+
+            public IReadOnlyCollection<string> SupportedExtensions { get; } = [".fake"];
+
+            public string Read(string filePath) => content;
+        }
+
+        private sealed class DelegateFilter : IWordFilter
+        {
+            private readonly Func<string, bool> isAllowed;
+
+            public DelegateFilter(Func<string, bool> isAllowed) => this.isAllowed = isAllowed;
+
+            public bool IsAllowed(string word) => isAllowed(word);
         }
 
         private sealed class SpyRenderer : IImageRenderer

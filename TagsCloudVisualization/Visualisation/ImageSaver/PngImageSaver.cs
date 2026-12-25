@@ -7,6 +7,7 @@ namespace TagsCloudVisualization.Visualisation.ImageSaver
 {
     public class PngImageSaver : IImageSaver
     {
+        public IReadOnlyCollection<string> SupportedExtensions => [".png"];
 
         public void Save(Image image, string filePath)
         {

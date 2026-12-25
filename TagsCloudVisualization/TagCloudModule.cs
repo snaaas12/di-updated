@@ -1,5 +1,5 @@
-﻿using Autofac;
-using System.Drawing;
+﻿using System.Drawing;
+using Autofac;
 using TagsCloudVisualization.RectangleTaker;
 using TagsCloudVisualization.RectangleTaker.Abstractions;
 using TagsCloudVisualization.Visualisation;
@@ -14,8 +14,6 @@ using WeCantSpell.Hunspell;
 
 namespace TagsCloudVisualization
 {
-
-    //DI 
 
     public sealed class TagsCloudModule : Module
     {
@@ -36,7 +34,8 @@ namespace TagsCloudVisualization
 
         private void RegisterTextProcessing(ContainerBuilder builder)
         {
-            builder.RegisterType<TxtFileReader>().As<IFileReader>();
+            builder.RegisterType<TxtFileReader>().As<IFileFormatReader>();
+            builder.RegisterType<ExtensionFileReader>().As<IFileReader>();
             builder.RegisterType<OneLineOneWordTokenizer>().As<IWordTokenizer>();
             builder.RegisterType<WordFrequencyCounter>().As<IWordFrequencyCounter>();
 
@@ -59,10 +58,9 @@ namespace TagsCloudVisualization
                     context.Resolve<IFileReader>());
                 return filter;
             })
-                .As<IWordFilter>()
+                .As<IWordFilter>()   
                 .SingleInstance();
         }
-
 
         private void RegisterLayout(ContainerBuilder builder)
         {
@@ -87,11 +85,9 @@ namespace TagsCloudVisualization
         {
             builder.RegisterType<WordCloudRenderer>().As<IImageRenderer>();
 
-            builder.RegisterType<PngImageSaver>().Keyed<IImageSaver>(".png");
-            builder.RegisterType<JpegImageSaver>().Keyed<IImageSaver>(".jpg").Keyed<IImageSaver>(".jpeg");
-            builder.Register(context => context.ResolveKeyed<IImageSaver>(
-                    Path.GetExtension(settings.OutputPath).ToLowerInvariant()))
-                .As<IImageSaver>();
+            builder.RegisterType<PngImageSaver>().As<IImageSaver>();
+            builder.RegisterType<JpegImageSaver>().As<IImageSaver>();
+            builder.RegisterType<ExtensionImageSaverProvider>().As<IImageSaverProvider>();
 
             var palette = ParsePalette();
             builder.Register(_ => new MonochromColoringStrategy(palette[0])).Keyed<IColoringStrategy>("mono");
@@ -100,19 +96,18 @@ namespace TagsCloudVisualization
                 .As<IColoringStrategy>();
         }
 
-        private IReadOnlyList<Color> ParsePalette() =>
-            settings.TextColors
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(ColorTranslator.FromHtml)
-                .ToList();
-
         private WordList LoadDictionary()
         {
             var dictionaryPath = Path.Combine(AppContext.BaseDirectory, settings.DictionaryPath);
             return WordList.CreateFromFiles(dictionaryPath, Path.ChangeExtension(dictionaryPath, ".aff"));
         }
 
+        private IReadOnlyList<Color> ParsePalette() =>
+            SplitList(settings.TextColors)
+                .Select(ColorTranslator.FromHtml)
+                .ToList();
+
         private static IEnumerable<string> SplitList(string list) =>
-          list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            list.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }
 }
